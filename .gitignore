@@ -1,4 +1,5 @@
 .DS_Store
 Clean Link.shortcut
+dist/
 macos-clipboard-monitor/clean-link-monitor
 macos-clipboard-monitor/monitor.log
