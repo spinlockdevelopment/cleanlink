@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clean Link · Shortcut Viewer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f5f5f7, #101114);
+      --surface: light-dark(#ffffff, #1c1d21);
+      --surface-2: light-dark(#f2f2f7, #292a30);
+      --text: light-dark(#1d1d1f, #f5f5f7);
+      --muted: light-dark(#6e6e73, #a1a1a6);
+      --border: light-dark(#d9d9df, #383941);
+      --accent: #0a84ff;
+      --purple: #bf5af2;
+      --green: #30d158;
+      --orange: #ff9f0a;
+      --shadow: 0 12px 40px rgba(0, 0, 0, .10);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+    main { width: min(920px, calc(100% - 32px)); margin: 40px auto 72px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .title-group { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .app-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 27px;
+      background: linear-gradient(145deg, #5e5ce6, #bf5af2);
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+    }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 36px); letter-spacing: -.035em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); }
+    .load-button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 15px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .load-button:hover { filter: brightness(1.08); }
+    #file-input { display: none; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .metric { padding: 17px 20px; }
+    .metric + .metric { border-left: 1px solid var(--border); }
+    .metric-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+    .metric-value { margin-top: 2px; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
+    .section-heading { margin: 30px 0 14px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .flow { position: relative; display: grid; gap: 14px; }
+    .flow::before {
+      content: "";
+      position: absolute;
+      top: 30px;
+      bottom: 30px;
+      left: 26px;
+      width: 2px;
+      background: var(--border);
+    }
+    details.action {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, .055);
+      overflow: hidden;
+    }
+    details.action[open] { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    summary {
+      list-style: none;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      align-items: center;
+      min-height: 70px;
+      padding: 8px 18px 8px 0;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .step-icon {
+      position: relative;
+      z-index: 1;
+      width: 36px;
+      height: 36px;
+      margin-left: 8px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--purple);
+      font-weight: 750;
+    }
+    .action.clipboard .step-icon { background: var(--orange); }
+    .action.output .step-icon { background: var(--green); }
+    .action-name { font-weight: 680; font-size: 16px; }
+    .action-description { color: var(--muted); font-size: 13px; }
+    .chevron { color: var(--muted); font-size: 19px; transition: transform .18s ease; }
+    details[open] .chevron { transform: rotate(90deg); }
+    .details-content { border-top: 1px solid var(--border); padding: 16px 18px 18px 60px; }
+    dl { margin: 0; display: grid; grid-template-columns: 132px 1fr; gap: 9px 14px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    code {
+      font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 5px;
+    }
+    .regex { display: block; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; }
+    .drop-note {
+      margin-top: 26px;
+      padding: 14px 16px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    body.dragging .drop-note { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .error { color: #ff453a; }
+    @media (max-width: 650px) {
+      main { width: min(100% - 20px, 920px); margin-top: 22px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .summary { grid-template-columns: 1fr; }
+      .metric + .metric { border-left: 0; border-top: 1px solid var(--border); }
+      dl { grid-template-columns: 1fr; gap: 2px; }
+      dd { margin-bottom: 8px; }
+      .details-content { padding-left: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <div class="app-icon" aria-hidden="true">↗</div>
+        <div>
+          <h1 id="workflow-name">Clean Link</h1>
+          <p class="subtitle">Apple Shortcut workflow viewer</p>
+        </div>
+      </div>
+      <label class="load-button" for="file-input">Open source plist</label>
+      <input id="file-input" type="file" accept=".plist,.xml,.shortcut,text/xml,application/xml">
+    </header>
+
+    <section class="summary" aria-label="Workflow summary">
+      <div class="metric"><div class="metric-label">Workflow</div><div class="metric-value" id="summary-name">Clean Link</div></div>
+      <div class="metric"><div class="metric-label">Actions</div><div class="metric-value" id="summary-actions">6</div></div>
+      <div class="metric"><div class="metric-label">Input</div><div class="metric-value" id="summary-input">Text or URL</div></div>
+    </section>
+
+    <h2 class="section-heading">Action flow</h2>
+    <section id="action-flow" class="flow" aria-live="polite"></section>
+    <div id="drop-note" class="drop-note">Drop an XML <strong>.plist</strong> here to inspect another version.</div>
+  </main>
+
+  <script>
+    const trackerPattern = "([?&])(?:utm_[^=&#]+|fbclid|gclid|dclid|msclkid|igshid|mc_cid|mc_eid|mkt_tok|vero_[^=&#]+)=[^&#]*&?";
+    const defaultWorkflow = {
+      WFWorkflowName: "Clean Link",
+      WFWorkflowInputContentItemClasses: ["WFStringContentItem", "WFURLContentItem"],
+      WFWorkflowActions: [
+        { WFWorkflowActionIdentifier: "is.workflow.actions.getvariable", WFWorkflowActionParameters: { UUID: "8C8C774C-484E-4357-BEC5-5AD6654C12E8", WFVariable: { Value: { Type: "ExtensionInput" }, WFSerializationType: "WFTextTokenAttachment" } } },
+        { WFWorkflowActionIdentifier: "is.workflow.actions.text.replace", WFWorkflowActionParameters: { UUID: "52710863-0BC0-49D4-9ECE-B60CD5C24691", WFReplaceTextFind: trackerPattern, WFReplaceTextReplace: "$1", WFReplaceTextRegularExpression: true, WFReplaceTextCaseSensitive: false } },
+        { WFWorkflowActionIdentifier: "is.workflow.actions.text.replace", WFWorkflowActionParameters: { UUID: "4B1E53F0-89B2-444B-B2F3-087F970E2705", WFReplaceTextFind: trackerPattern, WFReplaceTextReplace: "$1", WFReplaceTextRegularExpression: true, WFReplaceTextCaseSensitive: false } },
+        { WFWorkflowActionIdentifier: "is.workflow.actions.text.replace", WFWorkflowActionParameters: { UUID: "CC74EBB8-054C-4FDB-8D36-59F2C516DAFE", WFReplaceTextFind: trackerPattern, WFReplaceTextReplace: "$1", WFReplaceTextRegularExpression: true, WFReplaceTextCaseSensitive: false } },
+        { WFWorkflowActionIdentifier: "is.workflow.actions.text.replace", WFWorkflowActionParameters: { UUID: "14149425-4C34-4537-AE7B-25D7E1856D9F", WFReplaceTextFind: "[?&](?=#|$)", WFReplaceTextReplace: "", WFReplaceTextRegularExpression: true, WFReplaceTextCaseSensitive: true } },
+        { WFWorkflowActionIdentifier: "is.workflow.actions.setclipboard", WFWorkflowActionParameters: { UUID: "1F7901BA-680C-4B9E-B424-5BF320EB0E6E", WFLocalOnly: false } }
+      ]
+    };
+
+    const friendly = {
+      "is.workflow.actions.getvariable": ["Receive Shortcut Input", "Gets the URL or text selected in the iOS Share Sheet.", "clipboard", "⇥"],
+      "is.workflow.actions.text.replace": ["Replace Text", "Removes tracking data with a regular expression.", "replace", "✦"],
+      "is.workflow.actions.setclipboard": ["Update Clipboard", "Copies the cleaned result back to the clipboard.", "output", "✓"]
+    };
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>'"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
+    }
+
+    function readableInput(classes = []) {
+      const labels = classes.map(value => value === "WFStringContentItem" ? "Text" : value === "WFURLContentItem" ? "URL" : value);
+      return labels.join(" or ") || "Not specified";
+    }
+
+    function actionFields(action) {
+      const parameters = action.WFWorkflowActionParameters || {};
+      const fields = [["Identifier", action.WFWorkflowActionIdentifier || "Unknown"]];
+      if (parameters.WFReplaceTextFind !== undefined) fields.push(["Find pattern", parameters.WFReplaceTextFind, "regex"]);
+      if (parameters.WFReplaceTextReplace !== undefined) fields.push(["Replace with", parameters.WFReplaceTextReplace || "(empty string)"]);
+      if (parameters.WFReplaceTextRegularExpression !== undefined) fields.push(["Regular expression", parameters.WFReplaceTextRegularExpression ? "Yes" : "No"]);
+      if (parameters.WFReplaceTextCaseSensitive !== undefined) fields.push(["Case sensitive", parameters.WFReplaceTextCaseSensitive ? "Yes" : "No"]);
+      if (parameters.WFLocalOnly !== undefined) fields.push(["Local only", parameters.WFLocalOnly ? "Yes" : "No"]);
+      if (parameters.UUID) fields.push(["Action UUID", parameters.UUID]);
+      return fields;
+    }
+
+    function render(workflow) {
+      const name = workflow.WFWorkflowName || "Unnamed Shortcut";
+      const actions = Array.isArray(workflow.WFWorkflowActions) ? workflow.WFWorkflowActions : [];
+      document.getElementById("workflow-name").textContent = name;
+      document.getElementById("summary-name").textContent = name;
+      document.getElementById("summary-actions").textContent = actions.length;
+      document.getElementById("summary-input").textContent = readableInput(workflow.WFWorkflowInputContentItemClasses);
+      document.title = `${name} · Shortcut Viewer`;
+
+      const flow = document.getElementById("action-flow");
+      flow.innerHTML = actions.map((action, index) => {
+        const info = friendly[action.WFWorkflowActionIdentifier] || ["Shortcut Action", action.WFWorkflowActionIdentifier || "Unknown action", "", index + 1];
+        const fields = actionFields(action).map(([label, value, type]) =>
+          `<dt>${escapeHTML(label)}</dt><dd><code class="${type === "regex" ? "regex" : ""}">${escapeHTML(value)}</code></dd>`
+        ).join("");
+        const description = action.WFWorkflowActionIdentifier === "is.workflow.actions.text.replace" && index === actions.length - 2
+          ? "Removes an empty query separator before the fragment or end of the URL."
+          : info[1];
+        return `<details class="action ${info[2]}">
+          <summary>
+            <span class="step-icon" aria-hidden="true">${escapeHTML(info[3])}</span>
+            <span><span class="action-name">${index + 1}. ${escapeHTML(info[0])}</span><br><span class="action-description">${escapeHTML(description)}</span></span>
+            <span class="chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="details-content"><dl>${fields}</dl></div>
+        </details>`;
+      }).join("");
+    }
+
+    function parsePlist(xmlText) {
+      const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+      const error = xml.querySelector("parsererror");
+      if (error) throw new Error("This file is not valid XML.");
+      const plist = xml.querySelector("plist");
+      if (!plist || !plist.firstElementChild) throw new Error("This XML does not contain an Apple plist.");
+
+      function decode(node) {
+        switch (node.tagName) {
+          case "dict": {
+            const result = {};
+            const children = [...node.children];
+            for (let i = 0; i < children.length; i += 2) result[children[i].textContent] = decode(children[i + 1]);
+            return result;
+          }
+          case "array": return [...node.children].map(decode);
+          case "true": return true;
+          case "false": return false;
+          case "integer": return Number.parseInt(node.textContent, 10);
+          case "real": return Number.parseFloat(node.textContent);
+          default: return node.textContent;
+        }
+      }
+      return decode(plist.firstElementChild);
+    }
+
+    async function loadFile(file) {
+      const note = document.getElementById("drop-note");
+      try {
+        render(parsePlist(await file.text()));
+        note.classList.remove("error");
+        note.textContent = `Loaded ${file.name}`;
+      } catch (error) {
+        note.classList.add("error");
+        note.textContent = error.message;
+      }
+    }
+
+    document.getElementById("file-input").addEventListener("change", event => {
+      if (event.target.files[0]) loadFile(event.target.files[0]);
+    });
+    for (const eventName of ["dragenter", "dragover"]) {
+      document.addEventListener(eventName, event => { event.preventDefault(); document.body.classList.add("dragging"); });
+    }
+    for (const eventName of ["dragleave", "drop"]) {
+      document.addEventListener(eventName, event => { event.preventDefault(); document.body.classList.remove("dragging"); });
+    }
+    document.addEventListener("drop", event => {
+      const file = event.dataTransfer.files[0];
+      if (file) loadFile(file);
+    });
+
+    render(defaultWorkflow);
+  </script>
+</body>
+</html>
