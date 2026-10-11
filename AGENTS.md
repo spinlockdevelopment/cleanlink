@@ -64,12 +64,16 @@ Edit source plist → `build.sh` → `dist/` (git-ignored) → import via Shortc
 - Sign on a Mac signed into iCloud; the build VM is not, so build here, then run `sign-remote-cleanlink.sh` on the host. `shortcuts sign` failed with "must be signed into iCloud". 2026-10-10
 - `plutil -replace Array.N` inserts instead of replacing; use `-remove` then `-insert`. It left `PROGRAM_PATH` in the monitor's arguments and crash-looped it. 2026-10-10
 - No hostnames, usernames, or home paths in tracked files; take them as arguments. The repo is public. 2026-10-10
+- Test a shortcut change on the host with `shortcuts run "Clean Link" --input-path FILE; pbpaste` before testing on iPhone. Two blind iPhone rounds failed. 2026-10-10
+- Shortcuts imported on the host sync to the iPhone through iCloud; do not AirDrop, and choose Replace, never Keep Both. A second copy can run the old version. 2026-10-10
 
 ## Next
-Confirm `shortcuts list | grep -F "Clean Link"` shows the import on the build VM.
+Not done: iPhone Share Sheet run pastes blank text — get the user's answers: host `shortcuts run` output, duplicate "Clean Link" copies on iPhone, and which step goes blank in the editor ▶ run.
+- P1 — fix the blank clipboard; suspect an action before Set Clipboard. Last change: direct `ExtensionInput` token + `WFWorkflowNoInputBehaviorGetClipboard` (unverified).
 - P2 — document `sign-remote-cleanlink.sh` in build.md.
 - P3 — confirm: define ## Done (merge? deploy command?)
 
 ## Notes & Pointers
 - History: `git log`, not this file.
 - `dist/` and the monitor binary/log are git-ignored.
+<!-- lean-and-mean: review -->
