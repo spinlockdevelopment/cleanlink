@@ -6,6 +6,7 @@ source_path="$repository_dir/Clean Link.source.plist"
 output_dir="$repository_dir/dist"
 unsigned_path="$output_dir/Clean Link.unsigned.shortcut"
 signed_path="$output_dir/Clean Link.shortcut"
+monitor_path="$output_dir/clean-link-monitor"
 signing_mode="anyone"
 open_after_build=true
 
@@ -58,7 +59,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
     exit 1
 fi
 
-for required_command in plutil shortcuts; do
+for required_command in clang plutil shortcuts; do
     if ! command -v "$required_command" >/dev/null 2>&1; then
         echo "error: required command not found: $required_command" >&2
         exit 1
@@ -87,6 +88,12 @@ echo "Building unsigned shortcut..."
 cp "$source_path" "$unsigned_path"
 plutil -convert binary1 "$unsigned_path"
 plutil -lint "$unsigned_path"
+
+echo "Building clipboard monitor..."
+clang -O2 -fobjc-arc -fblocks -framework Foundation -framework AppKit \
+    "$repository_dir/macos-clipboard-monitor/CleanLinkClipboardMonitor.m" \
+    -o "$monitor_path"
+"$monitor_path" --self-test
 
 echo "Signing shortcut for $signing_mode..."
 rm -f "$signed_path"

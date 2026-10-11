@@ -40,9 +40,9 @@ for iPhone/iPad (Share Sheet) and macOS (optional clipboard monitor). Released.
 ```sh
 ./build.sh                       # validate, build, sign, open import (needs iCloud)
 ./build.sh --no-open             # build without opening Shortcuts
-./sign-remote.sh user@host       # run on an iCloud Mac: pull unsigned build, sign, push back
+./sign-remote-cleanlink.sh user@host /path/to/repo   # on the iCloud Mac: pull build, sign shortcut + monitor, push back, install
 ./export-source.sh IN.shortcut OUT.plist   # unsigned shortcut → editable source
-plutil -lint "Clean Link.source.plist" && sh -n build.sh sign-remote.sh   # lint
+plutil -lint "Clean Link.source.plist" && sh -n build.sh sign-remote-cleanlink.sh   # lint
 ./macos-clipboard-monitor/install.sh       # after importing the shortcut
 ```
 
@@ -52,7 +52,7 @@ Edit source plist → `build.sh` → `dist/` (git-ignored) → import via Shortc
 |------|---------|
 | `Clean Link.source.plist` | Canonical editable shortcut; never edit signed output |
 | `build.sh` | One-command build + sign + import |
-| `sign-remote.sh` | Signs a remote machine's unsigned build from an iCloud Mac |
+| `sign-remote-cleanlink.sh` | On an iCloud Mac: signs a remote build (shortcut + monitor), keeps copies beside itself, pushes back, installs both |
 | `macos-clipboard-monitor/` | Native monitor; invokes shortcut named exactly `Clean Link` |
 | `Clean Link Viewer.html` | Viewer for the shortcut's actions |
 | `build.md` | Full build, install, and troubleshooting guide |
@@ -61,11 +61,13 @@ Edit source plist → `build.sh` → `dist/` (git-ignored) → import via Shortc
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
-- Sign on a Mac signed into iCloud; the build VM is not, so build here, then run `sign-remote.sh` on the host. `shortcuts sign` failed with "must be signed into iCloud". 2026-10-10
+- Sign on a Mac signed into iCloud; the build VM is not, so build here, then run `sign-remote-cleanlink.sh` on the host. `shortcuts sign` failed with "must be signed into iCloud". 2026-10-10
+- `plutil -replace Array.N` inserts instead of replacing; use `-remove` then `-insert`. It left `PROGRAM_PATH` in the monitor's arguments and crash-looped it. 2026-10-10
+- No hostnames, usernames, or home paths in tracked files; take them as arguments. The repo is public. 2026-10-10
 
 ## Next
 Confirm `shortcuts list | grep -F "Clean Link"` shows the import on the build VM.
-- P2 — document `sign-remote.sh` in build.md.
+- P2 — document `sign-remote-cleanlink.sh` in build.md.
 - P3 — confirm: define ## Done (merge? deploy command?)
 
 ## Notes & Pointers

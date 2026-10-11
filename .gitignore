@@ -3,3 +3,4 @@ Clean Link.shortcut
 dist/
 macos-clipboard-monitor/clean-link-monitor
 macos-clipboard-monitor/monitor.log
+/clean-link-monitor
